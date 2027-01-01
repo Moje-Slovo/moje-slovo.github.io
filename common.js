@@ -177,10 +177,11 @@ form.addEventListener("submit", async e => {
   $("#nazad").onclick = () => { done.hidden = true; form.hidden = false; };
 });
 
-/* ---------- pravni tekstovi (nacrt) ---------- */
+/* ---------- pravni tekstovi ----------
+   Ako se uključi KONTAKT.endpoint, prvi pasus politike privatnosti mora se izmijeniti. */
 const DOKUMENTI = {
-  privatnost: `<h3>Politika privatnosti</h3><p><strong>Nacrt, potrebno potvrditi prije objave.</strong></p><p>Podatke iz upita koristimo samo da bismo pripremili ponudu i komunicirali s vama. Ne prodajemo ih i ne dijelimo s trećim stranama bez vaše saglasnosti.</p><p>Dostavljene materijale čuvamo povjerljivo. Rokovi čuvanja i brisanja materijala biće navedeni nakon potvrde vlasnika. Možete zatražiti uvid, ispravku ili brisanje svojih podataka.</p><p>Stranica trenutno ne koristi kolačiće za praćenje. Ako se uvede analitika, tražit ćemo vašu saglasnost.</p>`,
-  uslovi: `<h3>Uslovi saradnje</h3><p><strong>Nacrt, potrebno potvrditi prije objave.</strong></p><p>Cijena, obim podrške, rok i uslovi korekcija utvrđuju se u individualnoj ponudi.</p><p>Podrška je usmjerena na savjetovanje, istraživanje, uređivanje i učenje. Student ostaje odgovoran za vlastito autorstvo i predaju rada. Ocjene se ne obećavaju.</p>`
+  privatnost: `<h3>Politika privatnosti</h3><p>Obrazac na ovoj stranici samo priprema tekst poruke. Ništa se ne sprema na stranici: upit šaljete sami, preko WhatsAppa ili Instagrama, pa za te razgovore važe i pravila tih servisa.</p><p>Podatke iz upita koristimo samo da bismo pripremili ponudu i komunicirali s vama. Ne prodajemo ih i ne dijelimo s trećim stranama bez vaše saglasnosti.</p><p>Dostavljene materijale čuvamo povjerljivo. Možete zatražiti uvid, ispravku ili brisanje svojih podataka.</p><p>Stranica ne koristi kolačiće za praćenje. Fontovi se učitavaju s Googleovog servera. Ako se uvede analitika, tražit ćemo vašu saglasnost.</p>`,
+  uslovi: `<h3>Uslovi saradnje</h3><p>Cijena, obim podrške, rok i uslovi korekcija utvrđuju se u individualnoj ponudi.</p><p>Podrška je usmjerena na savjetovanje, istraživanje, uređivanje i učenje. Student ostaje odgovoran za vlastito autorstvo i predaju rada. Ocjene se ne obećavaju.</p>`
 };
 $$("[data-doc]").forEach(b => b.onclick = e => {
   e.preventDefault();
@@ -197,3 +198,36 @@ const io = new IntersectionObserver(es => {
   traka.classList.toggle("off", vidljivo.size > 0);
 });
 [$("#upit"), $("footer")].forEach(el => el && io.observe(el));
+
+/* ---------- svjetlo koje prati miš po karticama ---------- */
+$$(".mreza li, .alati a, .povezane a").forEach(k => k.addEventListener("pointermove", e => {
+  const r = k.getBoundingClientRect();
+  k.style.setProperty("--mx", e.clientX - r.left + "px");
+  k.style.setProperty("--my", e.clientY - r.top + "px");
+}));
+
+/* ---------- knjiga na podstranicama usluga: prati miš, otvara se na klik ---------- */
+const spKnjiga = $("#sp-book");
+if (spKnjiga) {
+  const korica = $(".b-cover", spKnjiga);
+  spKnjiga.onclick = () => korica.setAttribute("aria-pressed", spKnjiga.classList.toggle("open"));
+  if (!smanjenoKretanje) $(".sp-hero").addEventListener("pointermove", e => {
+    const x = e.clientX / innerWidth - .5, y = e.clientY / innerHeight - .5;
+    spKnjiga.style.setProperty("--ry", -20 + x * 26 + "deg");
+    spKnjiga.style.setProperty("--rx", 5 - y * 14 + "deg");
+    spKnjiga.style.setProperty("--sheen", 50 + x * 90 + "%");
+  });
+}
+
+/* ---------- izjava u kojoj se riječi pale dok se skrola ---------- */
+const izjava = $("#izjava");
+if (izjava && !smanjenoKretanje) {
+  izjava.innerHTML = izjava.textContent.trim().split(/\s+/).map(r => `<span>${esc(r)}</span>`).join(" ");
+  const rijeci = $$("span", izjava);
+  const upali = () => {
+    const r = izjava.getBoundingClientRect();
+    const p = (innerHeight * .88 - r.top) / (innerHeight * .38 + r.height);
+    rijeci.forEach((s, i) => s.classList.toggle("on", p * rijeci.length > i));
+  };
+  addEventListener("scroll", upali, { passive: true }); addEventListener("resize", upali); upali();
+}

@@ -79,7 +79,7 @@ if (heroC && !mirno) {
       odgurni(p, P.mis, 150, 7);
       if (p.y < -40) { p.y = P.h + 30; p.x = rnd(0, P.w); }
       if (p.x < -40) p.x = P.w + 30; if (p.x > P.w + 40) p.x = -30;
-      x.save(); x.globalAlpha = p.a; x.translate(p.x, p.y); x.rotate(p.r);
+      x.save(); x.globalAlpha = p.x < P.w * .5 ? p.a * .4 : p.a; x.translate(p.x, p.y); // tiše iza teksta x.rotate(p.r);
       x.drawImage(sprite(p.ch, ZLATNA), -p.s / 2, -p.s / 2, p.s, p.s);
       x.restore();
     }

@@ -164,3 +164,44 @@ details[name="faq"] p{padding:0 22px 20px}
   .pf-red{font-size:4.2cqw}
   .pf .tbl{font-size:2.6cqw}
 }
+
+/* ---------- završna dorada ---------- */
+@view-transition{navigation:auto}
+.hero h1,.sp-hero h1{line-height:1.09}
+.hero-text .actions{margin-top:30px}
+.sp-ikona{display:block}
+
+/* svjetlo koje prati miš */
+.mreza li,.alati a,.povezane a{background-image:radial-gradient(260px circle at var(--mx,50%) var(--my,50%),rgba(201,165,92,var(--sj,0)),transparent 70%)}
+.mreza li:hover,.povezane a:hover{--sj:.3}
+.alati a{position:relative}
+.alati a:hover{--sj:.34;background-color:transparent}
+.mreza .ikona{transition:transform .35s cubic-bezier(.2,.7,.2,1)}
+.mreza li:hover .ikona{transform:translateY(-3px) rotate(-6deg) scale(1.1)}
+
+/* izjava */
+.izjava{font:500 clamp(27px,3vw,40px)/1.28 var(--serif);max-width:none!important;margin-bottom:30px!important}
+.izjava span{opacity:.18;transition:opacity .35s}
+.izjava span.on{opacity:1}
+
+/* knjiga na podstranicama usluga */
+.sp-hero{overflow:clip}
+.sp-hero-grid{display:grid;grid-template-columns:1.25fr .75fr;gap:40px;align-items:center}
+.sp-stage{padding:0 0 30px}
+.sp-stage .book{--w:270px;--t:34px;--ry:-20deg;cursor:pointer}
+.sp-stage .b-cover{transition-duration:.9s}
+.sp-stage .c-kind{font-size:7.4cqw;letter-spacing:.06em;margin-top:22cqw}
+.sp-stage .c-ikona{width:17cqw;height:17cqw;color:var(--zlatna)}
+.sp-stage .b-page h2{font-size:10cqw;margin:0 0 5cqw}
+.sp-stage .crtice li{display:block;font:500 5.6cqw/1.3 var(--serif);padding:1.6cqw 0 1.6cqw 7cqw}
+.sp-stage .crtice li::before{top:4.6cqw;width:4cqw}
+@media (max-width:900px){.sp-hero-grid{grid-template-columns:minmax(0,1fr)}.sp-stage{display:none}}
+
+/* sadržaj se mirno podiže pri skrolu; bez podrške u pregledniku je odmah vidljiv */
+@media (prefers-reduced-motion:no-preference){
+  @supports (animation-timeline:view()){
+    .mreza li,.pf,.why li,.alati li,.povezane li,.blog-teme li,.pitanja details{animation:podigni linear both;animation-timeline:view();animation-range:entry 0% entry 70%}
+    @keyframes podigni{from{opacity:0;translate:0 44px}}
+  }
+}
+@media (prefers-reduced-motion:reduce){@view-transition{navigation:none}}
