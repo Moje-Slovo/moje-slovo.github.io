@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://moje-slovo.github.io/moje-slovo/sitemap.xml
+Sitemap: https://moje-slovo.github.io/sitemap.xml
