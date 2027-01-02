@@ -1,8 +1,8 @@
 /* ============ PODEŠAVANJA: popuniti nakon potvrde vlasnika ============ */
 const KONTAKT = {
-  endpoint: "",   // URL servisa koji prima obrazac s prilozima (npr. Formspree, Web3Forms ili vlastiti server)
+  kljuc: "",   // Web3Forms pristupni ključ (javan po namjeni). Kad se upiše, obrazac šalje upit direktno na e-mail.
   whatsapp: "38763691616",   // samo cifre s pozivnim brojem
-  email: ""       // npr. "upiti@mojeslovo.ba"; dok nije potvrđen, ne objavljuje se
+  email: "m.slovo@yahoo.com"
 };
 
 const $ = (s, el = document) => el.querySelector(s);
@@ -84,7 +84,7 @@ async function kopiraj(tekst, html) {
 /* ---------- obrazac za upit ---------- */
 const form = $("#form"), done = $("#done"), files = $("#f-files");
 const MAX = 10 * 1024 * 1024;
-if (!KONTAKT.endpoint) $("#file-note").textContent = "PDF, Word, JPG ili PNG. Priloge dodajte u razgovoru nakon što pošaljete poruku.";
+$("#file-note").textContent = "PDF, Word, JPG ili PNG. Obrazac prenosi samo nazive datoteka, a same priloge šaljete e-mailom ili porukom.";
 
 $("#bez-teme").onchange = e => { $("#f-tema").disabled = e.target.checked; };
 $("#bez-roka").onchange = e => { $("#f-rok").disabled = e.target.checked; };
@@ -139,48 +139,69 @@ form.addEventListener("submit", async e => {
   $("#form-error").textContent = "";
   if (!provjeriFormu()) return;
 
-  if (KONTAKT.endpoint) {
-    const b = $("#send"); b.disabled = true; b.textContent = "Šaljemo…";
-    try {
-      const data = new FormData(form);
-      Object.entries(UTM).forEach(([k, v]) => data.append(k, v));
-      data.append("stranica", location.pathname);
-      const r = await fetch(KONTAKT.endpoint, { method: "POST", body: data, headers: { Accept: "application/json" } });
-      if (!r.ok) throw 0;
-      mjeri("upit_poslan", { usluga: form.elements.usluga.value }); // samo naziv usluge, nikad podaci iz obrasca
-      prikazi("<h3>Hvala na upitu.</h3><p>Vaše podatke smo zaprimili. Kontaktirat ćemo vas nakon pregleda dostavljenih informacija.</p>");
-    } catch {
-      $("#form-error").textContent = "Upit nije poslan. Provjerite internet i pokušajte ponovo ili nam pišite na WhatsApp ili Instagramu.";
-    }
-    b.disabled = false; b.textContent = "Pošaljite upit";
-    return;
-  }
+  if (!KONTAKT.kljuc) return pripremi("Vaš upit je spreman, još nije poslan.");
 
-  // bez servera: upit se priprema, a korisnik ga šalje porukom
-  const t = tekstUpita(), q = encodeURIComponent(t);
-  prikazi(`
-    <h3>Vaš upit je spreman, još nije poslan.</h3>
-    <p>${KONTAKT.whatsapp ? "Otvorite WhatsApp, provjerite poruku i pošaljite je. Priloge dodajte u istom razgovoru." : "Kopirajte tekst i zalijepite ga u poruku."}</p>
-    <pre></pre>
-    <div class="actions">
-      ${KONTAKT.whatsapp ? `<a class="btn gold" data-wa target="_blank" rel="noopener" href="https://wa.me/${KONTAKT.whatsapp}?text=${q}">Pošaljite na WhatsApp</a>` : ""}
-      <button type="button" class="btn dark" id="ig">Kopirajte i otvorite Instagram</button>
-      ${KONTAKT.email ? `<a class="btn dark" href="mailto:${KONTAKT.email}?subject=${encodeURIComponent("Upit za ponudu")}&body=${q}">Pošaljite e-mailom</a>` : ""}
-      <button type="button" class="btn line" id="nazad">Izmijenite upit</button>
-    </div>
-    <p class="fine" id="ig-status" role="status"></p>`);
-  $("pre", done).textContent = t;
-  $("#ig").onclick = async () => {
-    window.open("https://ig.me/m/moje.slovo", "_blank", "noopener");
-    $("#ig-status").textContent = await kopiraj(t) ? "Tekst je kopiran. Zalijepite ga u poruku i pošaljite." : "Kopiranje nije uspjelo. Označite tekst iznad i kopirajte ga ručno.";
-  };
-  $("#nazad").onclick = () => { done.hidden = true; form.hidden = false; };
+  const b = $("#send"), f = form.elements;
+  b.disabled = true; b.textContent = "Šaljemo…";
+  try {
+    const data = {
+      access_key: KONTAKT.kljuc,
+      subject: `Novi upit: ${f.usluga.value}`,
+      from_name: "Moje slovo, web stranica",
+      message: tekstUpita(),
+      stranica: location.pathname,
+      ...UTM
+    };
+    if (f.email.value.trim()) data.email = f.email.value.trim(); // odgovor ide direktno klijentu
+    if (f.botcheck.checked) data.botcheck = true;
+    const r = await fetch("https://api.web3forms.com/submit", {
+      method: "POST", body: JSON.stringify(data),
+      headers: { "Content-Type": "application/json", Accept: "application/json" }
+    });
+    const odgovor = await r.json();
+    if (!r.ok || !odgovor.success) throw 0;
+    mjeri("upit_poslan", { usluga: f.usluga.value }); // samo naziv usluge, nikad podaci iz obrasca
+    prikazi(`<h3>Hvala na upitu.</h3><p>Vaše podatke smo zaprimili. Kontaktirat ćemo vas nakon pregleda dostavljenih informacija.</p>${files.files.length ? `
+      <p>Priloge još trebate poslati, e-mailom na <a href="mailto:${KONTAKT.email}">${KONTAKT.email}</a> ili na WhatsApp.</p>
+      <div class="actions"><a class="btn gold" href="mailto:${KONTAKT.email}?subject=${encodeURIComponent("Prilozi uz upit")}">Pošaljite priloge e-mailom</a>
+      <a class="btn dark" data-wa target="_blank" rel="noopener" href="https://wa.me/${KONTAKT.whatsapp}">Otvorite WhatsApp</a></div>` : ""}`);
+    form.reset(); $("#f-tema").disabled = $("#f-rok").disabled = false;
+  } catch {
+    pripremi("Upit nije poslan. Pošaljite ga na drugi način.");
+  }
+  b.disabled = false; b.textContent = "Pošaljite upit";
 });
 
+/* upit spreman za slanje: posjetilac ga šalje sam, e-mailom ili porukom */
+function pripremi(naslov) {
+  const t = tekstUpita(), q = encodeURIComponent(t);
+  prikazi(`
+    <h3>${naslov}</h3>
+    <p>Izaberite kako ga šaljete. Poruka je već napisana, a priloge dodajte prije slanja.</p>
+    <pre></pre>
+    <div class="actions">
+      <a class="btn gold" href="mailto:${KONTAKT.email}?subject=${encodeURIComponent("Upit za ponudu: " + form.elements.usluga.value)}&body=${encodeURIComponent(t.replace(/\n/g, "\r\n"))}">Pošaljite e-mailom</a>
+      <a class="btn dark" data-wa target="_blank" rel="noopener" href="https://wa.me/${KONTAKT.whatsapp}?text=${q}">Pošaljite na WhatsApp</a>
+      <button type="button" class="btn dark" id="ig">Kopirajte i otvorite Instagram</button>
+      <button type="button" class="btn line" id="nazad">Izmijenite upit</button>
+    </div>
+    <p class="fine">Ne otvara se e-mail? <button type="button" class="link" id="kopiraj-upit">Kopirajte tekst</button> i pošaljite ga na ${KONTAKT.email}.</p>
+    <p class="fine" id="ig-status" role="status"></p>`);
+  $("pre", done).textContent = t;
+  const javi = (ok, tekst) => $("#ig-status").textContent = ok ? tekst : "Kopiranje nije uspjelo. Označite tekst iznad i kopirajte ga ručno.";
+  $("#kopiraj-upit").onclick = async () => javi(await kopiraj(t), "Tekst je kopiran.");
+  $("#ig").onclick = async () => {
+    const k = kopiraj(t);
+    window.open("https://ig.me/m/moje.slovo", "_blank", "noopener");
+    javi(await k, "Tekst je kopiran. Zalijepite ga u poruku i pošaljite.");
+  };
+  $("#nazad").onclick = () => { done.hidden = true; form.hidden = false; };
+}
+
 /* ---------- pravni tekstovi ----------
-   Ako se uključi KONTAKT.endpoint, prvi pasus politike privatnosti mora se izmijeniti. */
+   Prvi pasus politike privatnosti prati način slanja: direktno (s ključem) ili porukom. */
 const DOKUMENTI = {
-  privatnost: `<h3>Politika privatnosti</h3><p>Obrazac na ovoj stranici samo priprema tekst poruke. Ništa se ne sprema na stranici: upit šaljete sami, preko WhatsAppa ili Instagrama, pa za te razgovore važe i pravila tih servisa.</p><p>Podatke iz upita koristimo samo da bismo pripremili ponudu i komunicirali s vama. Ne prodajemo ih i ne dijelimo s trećim stranama bez vaše saglasnosti.</p><p>Dostavljene materijale čuvamo povjerljivo. Možete zatražiti uvid, ispravku ili brisanje svojih podataka.</p><p>Stranica ne koristi kolačiće za praćenje. Fontovi se učitavaju s Googleovog servera. Ako se uvede analitika, tražit ćemo vašu saglasnost.</p>`,
+  privatnost: `<h3>Politika privatnosti</h3><p>${KONTAKT.kljuc ? "Kad pošaljete obrazac, podatke iz njega servis Web3Forms prosljeđuje na naš e-mail. Za taj prenos važe i pravila tog servisa. Ako nam pišete e-mailom, preko WhatsAppa ili Instagrama, važe i pravila tih servisa." : "Obrazac na ovoj stranici samo priprema tekst poruke. Ništa se ne sprema na stranici: upit šaljete sami, e-mailom, preko WhatsAppa ili Instagrama, pa za te poruke važe i pravila tih servisa."}</p><p>Podatke iz upita koristimo samo da bismo pripremili ponudu i komunicirali s vama. Ne prodajemo ih i, osim servisa koji prenose poruke, ne dijelimo ih s trećim stranama bez vaše saglasnosti.</p><p>Dostavljene materijale čuvamo povjerljivo. Uvid, ispravku ili brisanje svojih podataka možete zatražiti na ${KONTAKT.email}.</p><p>Stranica ne koristi kolačiće za praćenje. Fontovi se učitavaju s Googleovog servera. Ako se uvede analitika, tražit ćemo vašu saglasnost.</p>`,
   uslovi: `<h3>Uslovi saradnje</h3><p>Cijena, obim podrške, rok i uslovi korekcija utvrđuju se u individualnoj ponudi.</p><p>Podrška je usmjerena na savjetovanje, istraživanje, uređivanje i učenje. Student ostaje odgovoran za vlastito autorstvo i predaju rada. Ocjene se ne obećavaju.</p>`
 };
 $$("[data-doc]").forEach(b => b.onclick = e => {
